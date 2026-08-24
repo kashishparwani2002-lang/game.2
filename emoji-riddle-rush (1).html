@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji Riddle Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg-card: #14141c;
+    --bg-elev: #1c1c26;
+    --ink: #f5f1e8;
+    --ink-muted: #8b8a99;
+    --accent: #ffd84d;
+    --accent-dim: #b89a2c;
+    --correct: #7fd99a;
+    --wrong: #ff7066;
+    --border: rgba(245, 241, 232, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255, 216, 77, 0.06), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(127, 217, 154, 0.05), transparent 40%);
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 48px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+  .header-meta {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+  }
+
+  /* ── START SCREEN ── */
+  .start-screen { text-align: center; padding-top: 32px; }
+  .start-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 64px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    margin-bottom: 16px;
+  }
+  .start-title em { font-style: italic; color: var(--accent); font-weight: 400; }
+  .start-subtitle {
+    font-size: 14px;
+    color: var(--ink-muted);
+    margin-bottom: 48px;
+    line-height: 1.7;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* 3 concept cards */
+  .concept-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  .concept-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  .concept-icon {
+    font-size: 32px;
+    margin-bottom: 14px;
+  }
+  .concept-number {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 36px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .concept-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 16px 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); background: #ffe066; }
+  .btn:active { transform: translateY(0); }
+
+  /* ── GAME SCREEN ── */
+  .game-screen { display: none; }
+  .game-screen.active { display: block; }
+
+  .progress { display: flex; gap: 8px; margin-bottom: 32px; }
+  .progress-dot {
+    flex: 1; height: 3px;
+    background: var(--bg-elev);
+    border-radius: 1px;
+    transition: background 0.3s ease;
+  }
+  .progress-dot.active { background: var(--accent); }
+  .progress-dot.correct { background: var(--correct); }
+  .progress-dot.wrong { background: var(--wrong); }
+
+  .round-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+  }
+  .timer { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .timer.warning { color: var(--wrong); animation: pulse 0.6s ease infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .riddle-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 40px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .riddle-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: var(--accent);
+  }
+  .riddle-set-tag {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent-dim);
+    background: var(--bg-elev);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  .riddle-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .riddle-text {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 26px;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    margin-bottom: 32px;
+  }
+  .emoji-clue {
+    font-size: 56px;
+    letter-spacing: 16px;
+    text-align: center;
+    padding: 24px 0;
+    border-top: 1px dashed var(--border);
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 8px;
+  }
+  .clue-label {
+    text-align: center;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--ink-muted);
+  }
+
+  .answer-input {
+    width: 100%;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 20px;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+  .input-row { display: flex; gap: 12px; }
+  .input-row .answer-input { margin-bottom: 0; }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    text-align: center;
+    margin-bottom: 16px;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .feedback.correct { border-color: var(--correct); }
+  .feedback.wrong { border-color: var(--wrong); }
+
+  .feedback-verdict {
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
+  .feedback-verdict-text {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+  .feedback.correct .feedback-verdict-text { color: var(--correct); }
+  .feedback.wrong .feedback-verdict-text { color: var(--wrong); }
+
+  .feedback-answer {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .feedback-answer strong { color: var(--ink); font-weight: 700; }
+
+  /* your answer vs correct */
+  .feedback-comparison {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .fc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-elev);
+    border-radius: 3px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .fc-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+    min-width: 60px;
+    flex-shrink: 0;
+  }
+  .fc-value { font-weight: 700; }
+  .fc-value.right { color: var(--correct); }
+  .fc-value.wrong { color: var(--wrong); }
+  .fc-value.answer { color: var(--accent); }
+
+  .feedback-fact {
+    background: var(--bg-elev);
+    border-radius: 2px;
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+    text-align: left;
+    margin-bottom: 20px;
+    border-left: 2px solid var(--accent);
+  }
+  .feedback-fact-label {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  /* timeout banner */
+  .timeout-banner {
+    background: var(--bg-elev);
+    border: 1px solid var(--wrong);
+    border-radius: 4px;
+    padding: 20px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+    animation: fadeIn 0.4s ease;
+  }
+  .timeout-banner-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--wrong);
+    margin-bottom: 6px;
+  }
+  .timeout-banner-sub {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .timeout-banner-sub strong { color: var(--ink); }
+
+  /* ── END SCREEN ── */
+  .end-screen { display: none; text-align: center; }
+  .end-screen.active { display: block; }
+  .end-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 48px;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+  .end-subtitle {
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 40px;
+  }
+
+  .results-list {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 32px;
+    text-align: left;
+  }
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-icon { font-size: 18px; flex-shrink: 0; width: 24px; text-align: center; }
+  .result-q { flex: 1; color: var(--ink-muted); line-height: 1.4; }
+  .result-a {
+    font-weight: 700;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .result-a.correct { color: var(--correct); }
+  .result-a.wrong { color: var(--wrong); }
+
+  .end-summary {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    justify-content: center;
+  }
+  .summary-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 22px;
+    text-align: center;
+  }
+  .summary-val {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .summary-val.green { color: var(--correct); }
+  .summary-val.red { color: var(--wrong); }
+  .summary-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+  }
+
+  .played-set-tag {
+    display: inline-block;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 6px 14px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-muted);
+    margin-bottom: 28px;
+  }
+  .played-set-tag span { color: var(--accent); }
+
+  /* set badge in game */
+  .set-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 4px 12px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 540px) {
+    .start-title { font-size: 44px; }
+    .end-title { font-size: 36px; }
+    .riddle-text { font-size: 20px; }
+    .emoji-clue { font-size: 40px; letter-spacing: 8px; }
+    .input-row { flex-direction: column; }
+    .concept-cards { grid-template-columns: 1fr; gap: 10px; }
+    .concept-card { padding: 18px 16px; display: flex; align-items: center; gap: 16px; text-align: left; }
+    .concept-icon { margin-bottom: 0; font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">EMOJI<span>·</span>RIDDLE<span>·</span>RUSH</div>
+    <div class="header-meta">30 questions · 6 sets</div>
+  </div>
+
+  <!-- ══ START SCREEN ══ -->
+  <div id="start-screen" class="start-screen">
+    <h1 class="start-title">Crack the<br><em>clue.</em></h1>
+    <p class="start-subtitle">Read the riddle. Use the emoji hints. Type your answer. Simple.</p>
+
+    <div class="concept-cards">
+      <div class="concept-card">
+        <div class="concept-icon">🧩</div>
+        <div class="concept-number">5</div>
+        <div class="concept-label">riddles per<br>round</div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-icon">⏱️</div>
+        <div class="concept-number">20s</div>
+        <div class="concept-label">to answer<br>each one</div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-icon">😏</div>
+        <div class="concept-number">3–4</div>
+        <div class="concept-label">emoji hints<br>per riddle</div>
+      </div>
+    </div>
+
+    <button class="btn" id="start-btn">Let's go →</button>
+  </div>
+
+  <!-- ══ GAME SCREEN ══ -->
+  <div id="game-screen" class="game-screen">
+    <div class="set-badge" id="set-badge">● Set A · Icons &amp; Legends</div>
+    <div class="progress" id="progress"></div>
+    <div class="round-meta">
+      <span id="round-label">Riddle 1 of 5</span>
+      <span class="timer" id="timer">20s</span>
+    </div>
+    <div class="riddle-card">
+      <div class="riddle-set-tag" id="riddle-set-tag">Set A</div>
+      <div class="riddle-label">The riddle</div>
+      <div class="riddle-text" id="riddle-text"></div>
+      <div class="emoji-clue" id="emoji-clue"></div>
+      <div class="clue-label">your emoji hints</div>
+    </div>
+    <div id="input-area">
+      <div class="input-row">
+        <input type="text" class="answer-input" id="answer-input" placeholder="Type your answer..." autocomplete="off">
+        <button class="btn" id="submit-btn">Guess →</button>
+      </div>
+    </div>
+    <div id="feedback-area"></div>
+  </div>
+
+  <!-- ══ END SCREEN ══ -->
+  <div id="end-screen" class="end-screen">
+    <h1 class="end-title">That's a wrap.</h1>
+    <p class="end-subtitle">Here's how you did</p>
+    <div class="played-set-tag" id="played-set-tag">Set A · Icons &amp; Legends</div>
+
+    <div class="end-summary">
+      <div class="summary-pill">
+        <div class="summary-val green" id="correct-count">0</div>
+        <div class="summary-lbl">Correct</div>
+      </div>
+      <div class="summary-pill">
+        <div class="summary-val red" id="wrong-count">0</div>
+        <div class="summary-lbl">Wrong / Timed out</div>
+      </div>
+    </div>
+
+    <div class="results-list" id="results-list"></div>
+
+    <button class="btn" id="restart-btn">Play again →</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   30 QUESTIONS — 6 SETS OF 5
+═══════════════════════════════════ */
+const QUESTION_SETS = [
+  {
+    id: 'A', name: 'Icons & Legends',
+    questions: [
+      { question: "Basketball legend who has a shoe named for itself.", emoji: "🏀2️⃣3️⃣", answers: ["michael jordan","michaeljordan","jordan","mike jordan"], display: "Michael Jordan", fact: "Michael Jordan won six NBA championships with the Chicago Bulls. His Air Jordan sneaker line, launched in 1984, is still worth over $5 billion annually." },
+      { question: "The first woman of Indian origin to travel to space.", emoji: "🚀👩‍🚀🌎✨", answers: ["kalpana chawla","kalpanachawla","chawla"], display: "Kalpana Chawla", fact: "Kalpana Chawla flew on Space Shuttle Columbia in 1997 as a mission specialist — the first woman of Indian origin in space. She logged over 376 hours in orbit." },
+      { question: "This was my world, and everyone was just living in it. Who am I?", emoji: "👱‍♀️🎀🌍", answers: ["barbie","barbie doll"], display: "Barbie", fact: "Barbie was created by Ruth Handler and launched by Mattel in 1959. In 2023, the Barbie movie became the highest-grossing film ever directed by a woman." },
+      { question: "Tech founder who always wore a black turtleneck.", emoji: "🍎📱👨‍💼", answers: ["steve jobs","stevejobs","jobs"], display: "Steve Jobs", fact: "Steve Jobs co-founded Apple in a garage in 1976. His black turtleneck was by Issey Miyake — Jobs ordered 100 so he'd never have to think about what to wear." },
+      { question: "Pop star who defined an era with one glove and a moonwalk.", emoji: "🎤🕺🌙🧤", answers: ["michael jackson","michaeljackson","mj","jackson"], display: "Michael Jackson", fact: "Michael Jackson first performed the moonwalk in 1983 during Billie Jean. He remains the best-selling music artist of all time with over 400 million records sold." }
+    ]
+  },
+  {
+    id: 'B', name: 'Science & Space',
+    questions: [
+      { question: "She discovered radioactivity and won two Nobel Prizes.", emoji: "⚗️🔬👩‍🔬🏆", answers: ["marie curie","mariecurie","curie","maria curie"], display: "Marie Curie", fact: "Marie Curie is the only person to win Nobel Prizes in two different sciences — Physics (1903) and Chemistry (1911). She was also the first woman to win a Nobel Prize." },
+      { question: "The planet known as the Red Planet.", emoji: "🔴🪐🚀🌌", answers: ["mars"], display: "Mars", fact: "Mars gets its red color from iron oxide (rust) on its surface. Its volcano Olympus Mons is nearly 3x the height of Mount Everest." },
+      { question: "He sat under a tree and changed physics forever.", emoji: "🍎🌳💡📐", answers: ["isaac newton","isaacnewton","newton"], display: "Isaac Newton", fact: "Newton formulated the laws of motion and gravity, invented calculus, built the first reflecting telescope — all before age 26." },
+      { question: "The largest planet in our solar system.", emoji: "🪐💨🌀⭕", answers: ["jupiter"], display: "Jupiter", fact: "Jupiter is so massive it could fit 1,321 Earths inside it. Its Great Red Spot is a storm wider than Earth that has raged for over 350 years." },
+      { question: "First human to walk on the Moon.", emoji: "👨‍🚀🌙👣🇺🇸", answers: ["neil armstrong","neilarmstrong","armstrong"], display: "Neil Armstrong", fact: "Armstrong stepped on the Moon on July 20, 1969. He later said he meant 'one small step for a man' — the 'a' was lost in transmission." }
+    ]
+  },
+  {
+    id: 'C', name: 'World & Geography',
+    questions: [
+      { question: "The longest river in the world.", emoji: "🌊🐊🌍📏", answers: ["nile","the nile","nile river"], display: "The Nile", fact: "The Nile flows 6,650 km through 11 countries. For millennia it was the lifeline of Egyptian civilization — its annual floods deposited rich soil for farming." },
+      { question: "Country shaped like a boot, famous for its pasta and art.", emoji: "🥾🍝🎨🇮🇹", answers: ["italy"], display: "Italy", fact: "Italy has more UNESCO World Heritage Sites than any other country (58). It gave the world pasta, pizza, opera, da Vinci, Michelangelo, and Ferrari." },
+      { question: "The tallest mountain on Earth.", emoji: "🏔️🧗‍♂️🌨️👑", answers: ["mount everest","everest","mt everest","mounteverest"], display: "Mount Everest", fact: "Everest stands at 8,848.86m and grows ~4mm per year due to tectonic activity. It was first summited by Hillary and Tenzing Norgay in 1953." },
+      { question: "The city where the Eiffel Tower stands.", emoji: "🗼🥐💋🇫🇷", answers: ["paris"], display: "Paris", fact: "The Eiffel Tower was built in 1889 and was meant to be demolished after 20 years. It grows ~6 inches taller in summer due to thermal expansion." },
+      { question: "This country is home to the Great Barrier Reef.", emoji: "🐠🪸🌊🦘", answers: ["australia"], display: "Australia", fact: "The Great Barrier Reef stretches over 2,300 km and is visible from space. It is home to over 1,500 species of fish and 4,000 types of mollusc." }
+    ]
+  },
+  {
+    id: 'D', name: 'Pop Culture & Movies',
+    questions: [
+      { question: "A young wizard with glasses and a lightning bolt scar.", emoji: "⚡👓🪄🏰", answers: ["harry potter","harrypotter","potter"], display: "Harry Potter", fact: "J.K. Rowling wrote Harry Potter in cafés while on welfare as a single mother. It was rejected by 12 publishers before becoming a 500-million-copy global phenomenon." },
+      { question: "This Disney lion just couldn't wait to be king.", emoji: "🦁👑🌅🐾", answers: ["simba","the lion king"], display: "Simba", fact: "The Lion King (1994) was based on Shakespeare's Hamlet. Simba means 'lion' in Swahili; Mufasa means 'king'. The names were chosen very deliberately." },
+      { question: "She let it go and built a palace of ice.", emoji: "❄️🏰👑🌨️", answers: ["elsa","queen elsa"], display: "Elsa", fact: "'Let It Go' won the Academy Award for Best Original Song and was translated into 42 languages. Elsa was inspired by Hans Christian Andersen's Snow Queen." },
+      { question: "Teen superhero swinging through New York City.", emoji: "🕷️🏙️🕸️🧪", answers: ["spiderman","spider man","spider-man","peter parker"], display: "Spider-Man", fact: "Spider-Man was almost rejected in 1962 because editors thought people hated spiders. He is now one of the most recognised fictional characters on Earth." },
+      { question: "The movie where a clownfish crosses the entire ocean for his son.", emoji: "🐠🌊🔍🐟", answers: ["finding nemo","findingnemo","nemo"], display: "Finding Nemo", fact: "Finding Nemo (2003) was the best-selling DVD of all time at its release. Marine biologists praised the accuracy of its coral reef environments." }
+    ]
+  },
+  {
+    id: 'E', name: 'History & Leaders',
+    questions: [
+      { question: "The most famous queen of ancient Egypt.", emoji: "👑🐍🌊🇪🇬", answers: ["cleopatra","queen cleopatra"], display: "Cleopatra", fact: "Cleopatra VII was the last ruler of the Ptolemaic Kingdom. Despite her Egyptian fame, she was of Macedonian Greek origin — and the first in her dynasty to speak Egyptian." },
+      { question: "He led India's independence movement through peaceful resistance.", emoji: "🕊️🇮🇳🧶👴", answers: ["mahatma gandhi","gandhi","mohandas gandhi","mahatma"], display: "Mahatma Gandhi", fact: "Gandhi's philosophy of non-violent resistance inspired Martin Luther King Jr.'s movement in the US. He was nominated for the Nobel Peace Prize five times." },
+      { question: "He painted the Mona Lisa and designed flying machines.", emoji: "🎨✈️🧠🖌️", answers: ["leonardo da vinci","davinci","da vinci","leonardo"], display: "Leonardo da Vinci", fact: "Da Vinci left 7,000 pages of notebooks. He designed a helicopter concept in the 1480s — 400 years before powered flight became reality." },
+      { question: "South African leader who spent 27 years in prison for freedom.", emoji: "✊🇿🇦🕊️🏛️", answers: ["nelson mandela","mandela","nelsonmandela"], display: "Nelson Mandela", fact: "Mandela was imprisoned on Robben Island for 27 years for fighting apartheid. After his 1990 release, he became South Africa's first Black president in 1994." },
+      { question: "The conqueror who built the largest land empire in history.", emoji: "🏇🗺️⚔️🌏", answers: ["genghis khan","genghiskhan","chinggis khan"], display: "Genghis Khan", fact: "Genghis Khan's empire spanned 24 million km² — four times the size of the Roman Empire and 16% of the world's total land area at its peak." }
+    ]
+  },
+  {
+    id: 'F', name: 'Sports & Records',
+    questions: [
+      { question: "The fastest man alive — his surname is also a weather phenomenon.", emoji: "⚡🏃‍♂️🇯🇲🥇", answers: ["usain bolt","bolt","usainbolt"], display: "Usain Bolt", fact: "Bolt's 9.58s world record was set in Berlin in 2009. At top speed he reaches 44.72 km/h — faster than a horse over a short sprint." },
+      { question: "Gymnast who made gravity look like a suggestion.", emoji: "🤸‍♀️🥇✨🇺🇸", answers: ["simone biles","biles","simonebiles"], display: "Simone Biles", fact: "Simone Biles has moves named after her in the gymnastics code of points — moves so difficult judges initially scored them low to discourage others from trying." },
+      { question: "Brazilian football legend known simply as 'The King.'", emoji: "⚽🇧🇷👑🔢", answers: ["pele","pelé","edson arantes","o rei"], display: "Pelé", fact: "Pelé is the only player to win three FIFA World Cups (1958, 1962, 1970). He scored 1,281 goals in 1,363 games. Brazil declared him a national treasure." },
+      { question: "Tennis queen with 23 Grand Slam singles titles.", emoji: "🎾👸🏾🏆💪", answers: ["serena williams","serena","serenawilliams","williams"], display: "Serena Williams", fact: "Serena won her first Grand Slam at the 1999 US Open aged 17. She won the 2017 Australian Open while 8 weeks pregnant — a fact she didn't know at the time." },
+      { question: "The Olympic Games were born in this ancient country.", emoji: "🏛️🔥🏅🇬🇷", answers: ["greece","ancient greece"], display: "Greece", fact: "The ancient Olympic Games began in Olympia, Greece in 776 BC and ran for nearly 12 centuries. The modern Olympics were revived in Athens in 1896." }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════
+   SET ROTATION
+═══════════════════════════════════ */
+function getNextSetIndex() {
+  let queue = [];
+  try { queue = JSON.parse(sessionStorage.getItem('rrQueue') || '[]'); } catch(e) {}
+  if (queue.length === 0) queue = shuffle([0,1,2,3,4,5]);
+  const idx = queue.shift();
+  sessionStorage.setItem('rrQueue', JSON.stringify(queue));
+  return idx;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ═══════════════════════════════════
+   GAME STATE
+═══════════════════════════════════ */
+const TIME_LIMIT = 20;
+
+let state = {
+  current: 0,
+  results: [],         // { correct, display, userAnswer, timedOut }
+  timer: null,
+  timeLeft: TIME_LIMIT,
+  locked: false,
+  activeSet: null,
+  activeQuestions: []
+};
+
+const $ = id => document.getElementById(id);
+const norm = str => str.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+
+/* ═══════════════════════════════════
+   START
+═══════════════════════════════════ */
+function startGame() {
+  const setIdx = getNextSetIndex();
+  const chosenSet = QUESTION_SETS[setIdx];
+  const questions = shuffle(chosenSet.questions);
+
+  state = {
+    current: 0,
+    results: [],
+    timer: null,
+    timeLeft: TIME_LIMIT,
+    locked: false,
+    activeSet: chosenSet,
+    activeQuestions: questions
+  };
+
+  $('set-badge').textContent = `● Set ${chosenSet.id} · ${chosenSet.name}`;
+  $('riddle-set-tag').textContent = `Set ${chosenSet.id}`;
+  $('start-screen').style.display = 'none';
+  $('end-screen').classList.remove('active');
+  $('game-screen').classList.add('active');
+  buildProgress();
+  loadRiddle();
+}
+
+function buildProgress() {
+  const wrap = $('progress');
+  wrap.innerHTML = '';
+  state.activeQuestions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'progress-dot';
+    d.id = `dot-${i}`;
+    wrap.appendChild(d);
+  });
+}
+
+function loadRiddle() {
+  const r = state.activeQuestions[state.current];
+  state.timeLeft = TIME_LIMIT;
+  state.locked = false;
+  $('round-label').textContent = `Riddle ${state.current + 1} of 5`;
+  $('riddle-text').textContent = r.question;
+  $('emoji-clue').textContent = r.emoji;
+  $('feedback-area').innerHTML = '';
+  $('input-area').style.display = 'block';
+  const inp = $('answer-input');
+  inp.value = ''; inp.disabled = false; inp.focus();
+  $(`dot-${state.current}`).classList.add('active');
+  updateTimer();
+  state.timer = setInterval(tick, 1000);
+}
+
+function updateTimer() {
+  const t = $('timer');
+  t.textContent = `${state.timeLeft}s`;
+  t.classList.toggle('warning', state.timeLeft <= 5);
+}
+
+function tick() {
+  state.timeLeft--;
+  updateTimer();
+  if (state.timeLeft <= 0) { clearInterval(state.timer); onTimeout(); }
+}
+
+/* ═══════════════════════════════════
+   ANSWER — submit any answer immediately
+═══════════════════════════════════ */
+function submitGuess() {
+  if (state.locked) return;
+  const raw = $('answer-input').value.trim();
+  if (!raw) return;           // don't submit empty
+
+  state.locked = true;
+  clearInterval(state.timer);
+
+  const r = state.activeQuestions[state.current];
+  const correct = r.answers.map(norm).includes(norm(raw));
+
+  state.results.push({ correct, display: r.display, userAnswer: raw, timedOut: false, fact: r.fact });
+  $(`dot-${state.current}`).classList.remove('active');
+  $(`dot-${state.current}`).classList.add(correct ? 'correct' : 'wrong');
+  showFeedback(correct, raw, r);
+}
+
+function onTimeout() {
+  if (state.locked) return;
+  state.locked = true;
+  const r = state.activeQuestions[state.current];
+  state.results.push({ correct: false, display: r.display, userAnswer: null, timedOut: true, fact: r.fact });
+  $(`dot-${state.current}`).classList.remove('active');
+  $(`dot-${state.current}`).classList.add('wrong');
+  showTimeout(r);
+}
+
+/* ═══════════════════════════════════
+   FEEDBACK
+═══════════════════════════════════ */
+function showFeedback(correct, userAnswer, r) {
+  $('input-area').style.display = 'none';
+  $('answer-input').disabled = true;
+  const isLast = state.current >= state.activeQuestions.length - 1;
+
+  const fb = document.createElement('div');
+  fb.className = `feedback ${correct ? 'correct' : 'wrong'}`;
+  fb.innerHTML = `
+    <div class="feedback-verdict">${correct ? '✅' : '❌'}</div>
+    <div class="feedback-verdict-text">${correct ? 'Correct!' : 'Not quite.'}</div>
+    <div class="feedback-comparison">
+      <div class="fc-row">
+        <span class="fc-label">You said</span>
+        <span class="fc-value ${correct ? 'right' : 'wrong'}">${userAnswer}</span>
+      </div>
+      ${!correct ? `<div class="fc-row"><span class="fc-label">Answer</span><span class="fc-value answer">${r.display}</span></div>` : ''}
+    </div>
+    <div class="feedback-fact">
+      <span class="feedback-fact-label">Did you know</span>
+      ${r.fact}
+    </div>
+    <button class="btn" id="next-btn">${isLast ? 'See results →' : 'Next riddle →'}</button>
+  `;
+  $('feedback-area').appendChild(fb);
+  $('next-btn').addEventListener('click', nextRiddle);
+}
+
+function showTimeout(r) {
+  $('input-area').style.display = 'none';
+  $('answer-input').disabled = true;
+  const isLast = state.current >= state.activeQuestions.length - 1;
+
+  const fb = document.createElement('div');
+  fb.className = 'timeout-banner';
+  fb.innerHTML = `
+    <div class="feedback-verdict">⏰</div>
+    <div class="timeout-banner-title">Time's up</div>
+    <div class="timeout-banner-sub">The answer was <strong>${r.display}</strong></div>
+    <br>
+    <div class="feedback-fact" style="margin-top:16px">
+      <span class="feedback-fact-label">Did you know</span>
+      ${r.fact}
+    </div>
+    <button class="btn" id="next-btn" style="margin-top:4px">${isLast ? 'See results →' : 'Next riddle →'}</button>
+  `;
+  $('feedback-area').appendChild(fb);
+  $('next-btn').addEventListener('click', nextRiddle);
+}
+
+function nextRiddle() {
+  state.current++;
+  if (state.current >= state.activeQuestions.length) endGame();
+  else loadRiddle();
+}
+
+/* ═══════════════════════════════════
+   END GAME
+═══════════════════════════════════ */
+function endGame() {
+  $('game-screen').classList.remove('active');
+  $('end-screen').classList.add('active');
+
+  const correctCount = state.results.filter(r => r.correct).length;
+  const wrongCount = state.results.length - correctCount;
+
+  $('correct-count').textContent = correctCount;
+  $('wrong-count').textContent = wrongCount;
+  $('played-set-tag').innerHTML = `Set ${state.activeSet.id} · ${state.activeSet.name}`;
+
+  // Results list
+  const list = $('results-list');
+  list.innerHTML = '';
+  state.results.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    row.innerHTML = `
+      <div class="result-icon">${r.correct ? '✅' : r.timedOut ? '⏰' : '❌'}</div>
+      <div class="result-q">${state.activeQuestions[i].question}</div>
+      <div class="result-a ${r.correct ? 'correct' : 'wrong'}">${r.display}</div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+/* ═══════════════════════════════════
+   EVENTS
+═══════════════════════════════════ */
+$('start-btn').addEventListener('click', startGame);
+$('restart-btn').addEventListener('click', startGame);
+$('submit-btn').addEventListener('click', submitGuess);
+$('answer-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitGuess(); });
+</script>
+</body>
+</html>
